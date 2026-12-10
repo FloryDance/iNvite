@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Золотой билет — Гамлет</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cormorant Garamond & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600;1,700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --burgundy-light: #360914;
+      --burgundy-dark: #120206;
+      --gold-primary: #d4af37;
+      --gold-light: #f9e596;
+      --gold-deep: #aa7c11;
+      --gold-ivory: #fff3c4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 25%, var(--burgundy-light) 0%, #20040b 55%, var(--burgundy-dark) 100%);
+      color: var(--gold-ivory);
+      font-family: 'Montserrat', sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .font-serif-luxury {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Ambient gold dust & celebration confetti canvases */
+    #ambient-canvas,
+    #burst-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #ambient-canvas {
+      z-index: 1;
+    }
+
+    #burst-canvas {
+      z-index: 50;
+    }
+
+    /* Main centered flex column */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px 14px max(24px, env(safe-area-inset-bottom));
+    }
+
+    /* Gold foil text gradient */
+    .text-gold-foil {
+      background: linear-gradient(135deg, #fff3c4 0%, #f9e596 28%, #d4af37 55%, #aa7c11 82%, #f9e596 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* 3D Perspective Stage */
+    .ticket-stage {
+      perspective: 1100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* Outer 3D wrapper with drop-shadow matching the concave ticket silhouette */
+    .ticket-3d-wrapper {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.8));
+      will-change: transform;
+    }
+
+    .ticket-3d-wrapper.ambient-float {
+      animation: gentleFloat 5.5s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: rotateX(1.5deg) rotateY(-1.5deg) translateY(0px);
+      }
+      50% {
+        transform: rotateX(-1.5deg) rotateY(1.5deg) translateY(-5px);
+      }
+    }
+
+    /* Ticket Surface with strict dimensions & 4 concave corner cutouts */
+    .ticket-surface {
+      position: relative;
+      width: min(92vw, 370px);
+      height: 550px;
+      overflow: hidden;
+      /* 4 concave quarter-circle corner notches */
+      -webkit-mask-image:
+        radial-gradient(circle 22px at 0 0, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 100% 0, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 0 100%, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 100% 100%, transparent 21.5px, #000 22px);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        radial-gradient(circle 22px at 0 0, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 100% 0, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 0 100%, transparent 21.5px, #000 22px),
+        radial-gradient(circle 22px at 100% 100%, transparent 21.5px, #000 22px);
+      mask-composite: intersect;
+    }
+
+    /* LAYER 1: Velvet burgundy background + vintage SVG gold frame */
+    .ticket-layer-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(212, 175, 55, 0.14) 0%, transparent 60%),
+        linear-gradient(155deg, #2b0610 0%, #170308 50%, #24050d 100%);
+      box-shadow: inset 0 0 36px rgba(212, 175, 55, 0.14);
+    }
+
+    .ticket-border-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* LAYER 2: Invitation content strictly inside the gold frame */
+    .ticket-layer-content {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 36px 26px 34px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    /* LAYER 3: Dynamic holographic gold glare overlay (active post-reveal) */
+    .ticket-layer-glare {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      background: radial-gradient(
+        circle 105px at var(--glare-x, 50%) var(--glare-y, 35%),
+        rgba(255, 248, 220, 0.25) 0%,
+        rgba(249, 229, 150, 0.1) 42%,
+        transparent 100%
+      );
+      mix-blend-mode: screen;
+    }
+
+    .ticket-surface.revealed .ticket-layer-glare {
+      opacity: 1;
+    }
+
+    /* LAYER 4: Scratch-off metallic gold foil canvas */
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      touch-action: none;
+      cursor: crosshair;
+      transition: opacity 0.75s ease-out;
+    }
+
+    #scratchCanvas.cleared {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Countdown boxes */
+    .timer-cell {
+      background: rgba(18, 2, 6, 0.6);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 8px;
+      padding: 6px 2px;
+      width: 100%;
+    }
+
+    /* CTA Button */
+    @keyframes shimmerSweep {
+      0% {
+        transform: translateX(-120%) skewX(-20deg);
+      }
+      100% {
+        transform: translateX(220%) skewX(-20deg);
+      }
+    }
+
+    .cta-wrapper {
+      width: min(92vw, 370px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .cta-wrapper.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .btn-gold {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      border-radius: 9999px;
+      padding: 15px 24px;
+      background: linear-gradient(135deg, #c79a24 0%, #f5df8c 45%, #d4af37 75%, #a8790f 100%);
+      color: #24050d;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(212, 175, 55, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      transition: transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-gold::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      animation: shimmerSweep 3.2s ease-in-out infinite;
+    }
+
+    .btn-gold:active {
+      transform: scale(0.97);
+    }
+
+    .btn-confirmed {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(170, 124, 17, 0.14));
+      border: 1px solid rgba(249, 229, 150, 0.55);
+      color: #fff3c4;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      cursor: default;
+    }
+
+    .btn-confirmed::after {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Floating Gold Dust -->
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- Celebration Gold Confetti / Sparkle Burst -->
+  <canvas id="burst-canvas"></canvas>
+
+  <main class="app-shell">
+    <!-- Romantic Italic Header Above the Ticket -->
+    <header class="w-full max-w-[370px] text-center px-2">
+      <p class="font-serif-luxury italic text-[20px] sm:text-[22px] leading-snug text-[#fff3c4] tracking-wide drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+        A special invitation for the most beautiful girl I have ever known.
+      </p>
+    </header>
+
+    <!-- 3D Golden Ticket Stage -->
+    <section class="ticket-stage">
+      <div class="ticket-3d-wrapper" id="ticketWrapper">
+        <div class="ticket-surface" id="ticketSurface">
+
+          <!-- LAYER 1: Velvet Burgundy Background + Vintage Concave SVG Frame -->
+          <div class="ticket-layer-bg" aria-hidden="true">
+            <!-- Double-line vintage golden border matching the 4 concave corners -->
+            <svg
+              class="ticket-border-svg"
+              viewBox="0 0 370 550"
+              preserveAspectRatio="none"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Outer concave-cornered gold frame -->
+              <path
+                d="M 27 8 H 343 A 19 19 0 0 0 362 27 V 523 A 19 19 0 0 0 343 542 H 27 A 19 19 0 0 0 8 523 V 27 A 19 19 0 0 0 27 8 Z"
+                stroke="rgba(212, 175, 55, 0.8)"
+                stroke-width="1.6"
+              />
+              <!-- Inner concave-cornered hairline frame -->
+              <path
+                d="M 32 14 H 338 A 18 18 0 0 0 356 32 V 518 A 18 18 0 0 0 338 536 H 32 A 18 18 0 0 0 14 518 V 32 A 18 18 0 0 0 32 14 Z"
+                stroke="rgba(249, 229, 150, 0.38)"
+                stroke-width="1"
+              />
+              <!-- Decorative top & bottom dashed tear lines -->
+              <line x1="22" y1="30" x2="348" y2="30" stroke="rgba(212, 175, 55, 0.28)" stroke-width="1" stroke-dasharray="4 4" />
+              <line x1="22" y1="520" x2="348" y2="520" stroke="rgba(212, 175, 55, 0.28)" stroke-width="1" stroke-dasharray="4 4" />
+            </svg>
+          </div>
+
+          <!-- LAYER 2: Invitation Content strictly inside the gold frame -->
+          <div class="ticket-layer-content">
+            <!-- 1. Samara Academic Drama Theater Gold Silhouette -->
+            <div class="w-full flex justify-center pt-1" aria-hidden="true">
+              <svg
+                class="w-[168px] h-auto opacity-90 drop-shadow-[0_2px_8px_rgba(212,175,55,0.28)]"
+                viewBox="0 0 210 70"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M10 62H200" stroke="#f9e596" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M105 6V14M105 14L89 30H121L105 14Z" stroke="#f9e596" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M82 62V34C82 31 86 30 89 30H121C124 30 128 31 128 34V62" stroke="#f9e596" stroke-width="1.5" />
+                <path d="M93 62V45C93 39.5 98 36.5 105 36.5C112 36.5 117 39.5 117 45V62" stroke="#f9e596" stroke-width="1.5" />
+                <path d="M52 12V19M52 19L41 31H63L52 19Z" stroke="#f9e596" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M39 62V31H65V62" stroke="#f9e596" stroke-width="1.4" />
+                <path d="M158 12V19M158 19L147 31H169L158 19Z" stroke="#f9e596" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M145 62V31H171V62" stroke="#f9e596" stroke-width="1.4" />
+                <path d="M65 38H82M128 38H145" stroke="#f9e596" stroke-width="1.4" />
+                <path d="M20 62V44L30 36L39 44" stroke="#f9e596" stroke-width="1.4" stroke-linejoin="round" />
+                <path d="M171 44L180 36L190 44V62" stroke="#f9e596" stroke-width="1.4" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <!-- 2 & 3. Theater Name & Play Title -->
+            <div class="w-full">
+              <p class="text-[9.5px] uppercase tracking-[0.17em] text-[#e8cf86]/90 leading-relaxed mb-1.5 px-1">
+                Самарский академический театр драмы им.&nbsp;М.&nbsp;Горького
+              </p>
+
+              <h1 class="font-serif-luxury text-[48px] font-bold tracking-[0.14em] text-gold-foil leading-none">
+                ГАМЛЕТ
+              </h1>
+
+              <!-- Ornamental Divider -->
+              <div class="flex items-center justify-center gap-3 mt-2.5">
+                <span class="h-[1px] w-14 bg-gradient-to-r from-transparent to-[#d4af37]/75"></span>
+                <span class="text-[#f9e596] text-[12px] leading-none">✦</span>
+                <span class="h-[1px] w-14 bg-gradient-to-l from-transparent to-[#d4af37]/75"></span>
+              </div>
+            </div>
+
+            <!-- 4 & 5. Date, Time & Seats -->
+            <div class="w-full flex flex-col items-center gap-2.5">
+              <div>
+                <p class="text-[14.5px] font-medium tracking-[0.16em] text-[#fff3c4]">
+                  10 января 2027 &bull; 18:00
+                </p>
+              </div>
+
+              <div class="w-full max-w-[295px] rounded-lg border border-[#d4af37]/40 bg-[#120206]/60 py-2 px-3">
+                <p class="text-[11.5px] font-medium tracking-[0.1em] text-[#f9e596]">
+                  Бельэтаж &bull; Ряд №2 &bull; Места №14, №15
+                </p>
+              </div>
+            </div>
+
+            <!-- 6. Live Countdown Timer -->
+            <div class="w-full max-w-[295px]">
+              <p class="text-[9.5px] uppercase tracking-[0.22em] text-[#d4af37]/90 mb-2">
+                До первого звонка
+              </p>
+              <div class="grid grid-cols-4 gap-2">
+                <div class="timer-cell">
+                  <div id="cd-days" class="font-serif-luxury text-[22px] font-bold leading-none text-[#fff3c4]">00</div>
+                  <div class="text-[8.5px] uppercase tracking-wider text-[#d4af37]/85 mt-1">Дни</div>
+                </div>
+                <div class="timer-cell">
+                  <div id="cd-hours" class="font-serif-luxury text-[22px] font-bold leading-none text-[#fff3c4]">00</div>
+                  <div class="text-[8.5px] uppercase tracking-wider text-[#d4af37]/85 mt-1">Часы</div>
+                </div>
+                <div class="timer-cell">
+                  <div id="cd-mins" class="font-serif-luxury text-[22px] font-bold leading-none text-[#fff3c4]">00</div>
+                  <div class="text-[8.5px] uppercase tracking-wider text-[#d4af37]/85 mt-1">Мин</div>
+                </div>
+                <div class="timer-cell">
+                  <div id="cd-secs" class="font-serif-luxury text-[22px] font-bold leading-none text-[#fff3c4]">00</div>
+                  <div class="text-[8.5px] uppercase tracking-wider text-[#d4af37]/85 mt-1">Сек</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. Bottom Signature (regular weight, NO italics) -->
+            <div class="w-full pb-1">
+              <p class="font-serif-luxury not-italic font-normal text-[18px] text-[#f9e596] tracking-wide" style="font-style: normal;">
+                enjoy the evening (^^)
+              </p>
+            </div>
+          </div>
+
+          <!-- LAYER 3: Dynamic Holographic Gold Sheen / Glare -->
+          <div class="ticket-layer-glare" id="ticketGlare"></div>
+
+          <!-- LAYER 4: Scratch-off Metallic Gold Foil Canvas -->
+          <canvas id="scratchCanvas" aria-label="Golden Ticket — scratch to see what's inside"></canvas>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Acceptance CTA Button (directly below ticket, fades in after 60% scratched) -->
+    <div class="cta-wrapper" id="ctaWrapper">
+      <button id="acceptBtn" type="button" class="btn-gold">
+        Принять приглашение
+      </button>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // НАСТРОЙКИ TELEGRAM-БОТА (ВСТАВЬ СВОИ ДАННЫЕ ПЕРЕД ПУБЛИКАЦИЕЙ)
+    // =========================================================================
+    const BOT_TOKEN = '9225547194:AAHxFPAmw9WHibBz0exkzuAupXRnnB5Ldkk';
+    const CHAT_ID = '1227803880';
+
+    // Порог стирания золотого слоя (60%)
+    const REVEAL_THRESHOLD = 0.60;
+
+    // =========================================================================
+    // 1. TELEGRAM WEBAPP INITIALIZATION & HAPTICS
+    // =========================================================================
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor?.('#120206');
+        tg.setBackgroundColor?.('#120206');
+      } catch (err) {
+        console.warn('Telegram WebApp init warning:', err);
+      }
+    }
+
+    function hapticImpact(style = 'light') {
+      try {
+        tg?.HapticFeedback?.impactOccurred(style);
+      } catch (_) {}
+    }
+
+    function hapticSuccess() {
+      try {
+        tg?.HapticFeedback?.notificationOccurred('success');
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. LIVE COUNTDOWN TIMER (SAMARA TIME UTC+4: 2027-01-10 18:00)
+    // =========================================================================
+    const TARGET_TIMESTAMP = new Date('2027-01-10T18:00:00+04:00').getTime();
+
+    const cdDays = document.getElementById('cd-days');
+    const cdHours = document.getElementById('cd-hours');
+    const cdMins = document.getElementById('cd-mins');
+    const cdSecs = document.getElementById('cd-secs');
+
+    function updateCountdown() {
+      const diff = Math.max(0, TARGET_TIMESTAMP - Date.now());
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      cdDays.textContent = String(days).padStart(2, '0');
+      cdHours.textContent = String(hours).padStart(2, '0');
+      cdMins.textContent = String(mins).padStart(2, '0');
+      cdSecs.textContent = String(secs).padStart(2, '0');
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // =========================================================================
+    // 3. AMBIENT FLOATING GOLD DUST PARTICLES
+    // =========================================================================
+    const ambientCanvas = document.getElementById('ambient-canvas');
+    const ambientCtx = ambientCanvas.getContext('2d');
+    let dustParticles = [];
+
+    function resizeAmbient() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ambientCanvas.width = window.innerWidth * dpr;
+      ambientCanvas.height = window.innerHeight * dpr;
+      ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = Math.min(46, Math.floor((window.innerWidth * window.innerHeight) / 14000));
+      dustParticles = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.8 + 0.5,
+        vy: -(Math.random() * 0.24 + 0.08),
+        vx: (Math.random() - 0.5) * 0.16,
+        alpha: Math.random() * 0.55 + 0.15,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function animateAmbient() {
+      ambientCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const t = performance.now() * 0.0012;
+
+      for (const p of dustParticles) {
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(t + p.phase) * 0.08;
+
+        if (p.y < -10) {
+          p.y = window.innerHeight + 10;
+          p.x = Math.random() * window.innerWidth;
+        }
+        if (p.x < -10) p.x = window.innerWidth + 10;
+        if (p.x > window.innerWidth + 10) p.x = -10;
+
+        const twinkle = 0.65 + 0.35 * Math.sin(t * 2 + p.phase);
+        ambientCtx.beginPath();
+        ambientCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ambientCtx.fillStyle = `rgba(249, 229, 150, ${(p.alpha * twinkle).toFixed(3)})`;
+        ambientCtx.fill();
+      }
+      requestAnimationFrame(animateAmbient);
+    }
+
+    resizeAmbient();
+    animateAmbient();
+
+    // =========================================================================
+    // 4. CELEBRATION GOLDEN CONFETTI / SPARKLE BURST
+    // =========================================================================
+    const burstCanvas = document.getElementById('burst-canvas');
+    const burstCtx = burstCanvas.getContext('2d');
+    let burstParticles = [];
+    let burstRunning = false;
+
+    function resizeBurst() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      burstCanvas.width = window.innerWidth * dpr;
+      burstCanvas.height = window.innerHeight * dpr;
+      burstCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeBurst();
+
+    function launchSparkleBurst(originX = window.innerWidth / 2, originY = window.innerHeight / 2, count = 75) {
+      const colors = ['#fff3c4', '#f9e596', '#d4af37', '#aa7c11', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5.8 + 1.8;
+        burstParticles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.0,
+          size: Math.random() * 3.8 + 1.6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: Math.random() * 0.015 + 0.011,
+          gravity: 0.09
+        });
+      }
+      if (!burstRunning) {
+        burstRunning = true;
+        animateBurst();
+      }
+    }
+
+    function animateBurst() {
+      burstCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+
+        burstCtx.save();
+        burstCtx.globalAlpha = p.alpha;
+        burstCtx.fillStyle = p.color;
+        burstCtx.translate(p.x, p.y);
+        burstCtx.rotate(p.alpha * 4);
+        burstCtx.beginPath();
+        burstCtx.moveTo(0, -p.size);
+        burstCtx.lineTo(p.size * 0.45, 0);
+        burstCtx.lineTo(0, p.size);
+        burstCtx.lineTo(-p.size * 0.45, 0);
+        burstCtx.closePath();
+        burstCtx.fill();
+        burstCtx.restore();
+      }
+
+      if (burstParticles.length > 0) {
+        requestAnimationFrame(animateBurst);
+      } else {
+        burstRunning = false;
+      }
+    }
+
+    // =========================================================================
+    // 5. SCRATCH-OFF METALLIC GOLD FOIL MECHANIC (60% REVEAL THRESHOLD)
+    // =========================================================================
+    const scratchCanvas = document.getElementById('scratchCanvas');
+    const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+    const ticketSurface = document.getElementById('ticketSurface');
+    const ticketWrapper = document.getElementById('ticketWrapper');
+    const ticketGlare = document.getElementById('ticketGlare');
+    const ctaWrapper = document.getElementById('ctaWrapper');
+
+    let isRevealed = false;
+    let isDrawing = false;
+    let lastPoint = null;
+    let lastHapticTime = 0;
+    let lastCheckTime = 0;
+
+    function initScratchFoil() {
+      if (isRevealed) return;
+      const rect = ticketSurface.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      scratchCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      scratchCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      scratchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      // Rich metallic gold foil gradient
+      const grad = scratchCtx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0.0, '#b58918');
+      grad.addColorStop(0.22, '#f4dc85');
+      grad.addColorStop(0.42, '#d4af37');
+      grad.addColorStop(0.62, '#fff0b3');
+      grad.addColorStop(0.82, '#aa7c11');
+      grad.addColorStop(1.0, '#e8c760');
+
+      scratchCtx.globalCompositeOperation = 'source-over';
+      scratchCtx.fillStyle = grad;
+      scratchCtx.fillRect(0, 0, w, h);
+
+      // Brushed metallic shimmer lines
+      scratchCtx.save();
+      for (let i = 0; i < 95; i++) {
+        const y = Math.random() * h;
+        scratchCtx.strokeStyle = i % 2 === 0
+          ? 'rgba(255, 250, 225, 0.16)'
+          : 'rgba(110, 74, 8, 0.12)';
+        scratchCtx.lineWidth = Math.random() * 1.4 + 0.4;
+        scratchCtx.beginPath();
+        scratchCtx.moveTo(0, y);
+        scratchCtx.lineTo(w, y + (Math.random() - 0.5) * 18);
+        scratchCtx.stroke();
+      }
+
+      // Fine metallic speckle grain
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        scratchCtx.fillStyle = Math.random() > 0.5
+          ? 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(92, 60, 4, 0.14)';
+        scratchCtx.fillRect(x, y, 1.3, 1.3);
+      }
+      scratchCtx.restore();
+
+      // Ornate inner vintage border on the foil itself
+      scratchCtx.save();
+      scratchCtx.strokeStyle = 'rgba(78, 46, 5, 0.42)';
+      scratchCtx.lineWidth = 1.4;
+      scratchCtx.strokeRect(18, 22, w - 36, h - 44);
+      scratchCtx.strokeStyle = 'rgba(255, 250, 222, 0.35)';
+      scratchCtx.lineWidth = 0.8;
+      scratchCtx.strokeRect(22, 26, w - 44, h - 52);
+
+      // Classic "Golden Ticket" typography & flourishes
+      scratchCtx.textAlign = 'center';
+      scratchCtx.textBaseline = 'middle';
+
+      const cx = w / 2;
+      const cy = h / 2;
+
+      // Top decorative flourish
+      scratchCtx.strokeStyle = 'rgba(78, 46, 5, 0.58)';
+      scratchCtx.lineWidth = 1;
+      scratchCtx.beginPath();
+      scratchCtx.moveTo(cx - 74, cy - 42);
+      scratchCtx.lineTo(cx - 15, cy - 42);
+      scratchCtx.moveTo(cx + 15, cy - 42);
+      scratchCtx.lineTo(cx + 74, cy - 42);
+      scratchCtx.stroke();
+
+      scratchCtx.font = '18px serif';
+      scratchCtx.fillStyle = 'rgba(78, 46, 5, 0.82)';
+      scratchCtx.fillText('✦', cx, cy - 42);
+
+      // Embossed highlight shadow for "Golden Ticket"
+      scratchCtx.font = 'italic 700 40px "Cormorant Garamond", serif';
+      scratchCtx.fillStyle = 'rgba(255, 250, 222, 0.65)';
+      scratchCtx.fillText('Golden Ticket', cx + 1.2, cy - 6.8);
+
+      // Main dark-bronze embossed "Golden Ticket"
+      scratchCtx.fillStyle = 'rgba(62, 34, 4, 0.92)';
+      scratchCtx.fillText('Golden Ticket', cx, cy - 8);
+
+      // Bottom decorative divider
+      scratchCtx.beginPath();
+      scratchCtx.moveTo(cx - 58, cy + 20);
+      scratchCtx.lineTo(cx + 58, cy + 20);
+      scratchCtx.stroke();
+
+      // Subtitle prompt: "scratch to see what's inside"
+      scratchCtx.font = '500 12px Montserrat, sans-serif';
+      scratchCtx.fillStyle = 'rgba(255, 248, 214, 0.45)';
+      scratchCtx.fillText("scratch to see what's inside", cx + 0.6, cy + 40.6);
+
+      scratchCtx.fillStyle = 'rgba(68, 38, 6, 0.85)';
+      scratchCtx.fillText("scratch to see what's inside", cx, cy + 40);
+      scratchCtx.restore();
+    }
+
+    function getPointerPos(e) {
+      const rect = scratchCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function scratchAt(x, y) {
+      scratchCtx.globalCompositeOperation = 'destination-out';
+      const brushRadius = 28;
+
+      const radGrad = scratchCtx.createRadialGradient(x, y, brushRadius * 0.45, x, y, brushRadius);
+      radGrad.addColorStop(0, 'rgba(0,0,0,1)');
+      radGrad.addColorStop(0.75, 'rgba(0,0,0,0.88)');
+      radGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+      scratchCtx.fillStyle = radGrad;
+      scratchCtx.beginPath();
+      scratchCtx.arc(x, y, brushRadius, 0, Math.PI * 2);
+      scratchCtx.fill();
+
+      // Smooth interpolation between previous and current points
+      if (lastPoint) {
+        const dx = x - lastPoint.x;
+        const dy = y - lastPoint.y;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.ceil(dist / 5);
+        for (let i = 1; i < steps; i++) {
+          const ix = lastPoint.x + (dx * i) / steps;
+          const iy = lastPoint.y + (dy * i) / steps;
+          scratchCtx.beginPath();
+          scratchCtx.arc(ix, iy, brushRadius * 0.92, 0, Math.PI * 2);
+          scratchCtx.fill();
+        }
+      }
+      lastPoint = { x, y };
+
+      const now = performance.now();
+      if (now - lastHapticTime > 95) {
+        hapticImpact('light');
+        lastHapticTime = now;
+      }
+
+      if (now - lastCheckTime > 240) {
+        lastCheckTime = now;
+        checkScratchedPercentage();
+      }
+    }
+
+    function checkScratchedPercentage() {
+      if (isRevealed) return;
+      const w = scratchCanvas.width;
+      const h = scratchCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      const imageData = scratchCtx.getImageData(0, 0, w, h).data;
+      let cleared = 0;
+      let total = 0;
+
+      // Sample every 16th pixel for fast performance
+      const step = 16 * 4;
+      for (let i = 3; i < imageData.length; i += step) {
+        total++;
+        if (imageData[i] < 40) cleared++;
+      }
+
+      const ratio = total > 0 ? cleared / total : 0;
+      if (ratio >= REVEAL_THRESHOLD) {
+        revealTicket();
+      }
+    }
+
+    function revealTicket() {
+      if (isRevealed) return;
+      isRevealed = true;
+      isDrawing = false;
+
+      scratchCanvas.classList.add('cleared');
+      ticketSurface.classList.add('revealed');
+      ticketWrapper.classList.add('ambient-float');
+
+      setTimeout(() => {
+        ctaWrapper.classList.add('visible');
+      }, 260);
+
+      hapticSuccess();
+      const rect = ticketSurface.getBoundingClientRect();
+      launchSparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 75);
+    }
+
+    function onScratchStart(e) {
+      if (isRevealed) return;
+      e.preventDefault();
+      isDrawing = true;
+      lastPoint = null;
+      const pos = getPointerPos(e);
+      scratchAt(pos.x, pos.y);
+    }
+
+    function onScratchMove(e) {
+      if (!isDrawing || isRevealed) return;
+      e.preventDefault();
+      const pos = getPointerPos(e);
+      scratchAt(pos.x, pos.y);
+    }
+
+    function onScratchEnd() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      lastPoint = null;
+      checkScratchedPercentage();
+    }
+
+    scratchCanvas.addEventListener('mousedown', onScratchStart);
+    window.addEventListener('mousemove', onScratchMove);
+    window.addEventListener('mouseup', onScratchEnd);
+
+    scratchCanvas.addEventListener('touchstart', onScratchStart, { passive: false });
+    scratchCanvas.addEventListener('touchmove', onScratchMove, { passive: false });
+    scratchCanvas.addEventListener('touchend', onScratchEnd);
+    scratchCanvas.addEventListener('touchcancel', onScratchEnd);
+
+    // =========================================================================
+    // 6. 3D TILT & HOLOGRAPHIC GOLD GLARE (POST-REVEAL)
+    // =========================================================================
+    let tiltResetTimer = null;
+
+    function applyTilt(clientX, clientY) {
+      if (!isRevealed) return;
+      const rect = ticketSurface.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const relY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+      const rotateY = (relX - 0.5) * 16;
+      const rotateX = (0.5 - relY) * 14;
+
+      ticketWrapper.classList.remove('ambient-float');
+      ticketWrapper.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+      ticketGlare.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);
+      ticketGlare.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);
+    }
+
+    function resetTilt() {
+      if (!isRevealed) return;
+      ticketWrapper.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+      clearTimeout(tiltResetTimer);
+      tiltResetTimer = setTimeout(() => {
+        if (isRevealed) ticketWrapper.classList.add('ambient-float');
+      }, 400);
+    }
+
+    ticketSurface.addEventListener('mousemove', (e) => applyTilt(e.clientX, e.clientY));
+    ticketSurface.addEventListener('mouseleave', resetTilt);
+
+    ticketSurface.addEventListener('touchmove', (e) => {
+      if (!isRevealed || !e.touches.length) return;
+      applyTilt(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    ticketSurface.addEventListener('touchend', resetTilt);
+
+    // =========================================================================
+    // 7. ACCEPTANCE BUTTON & SILENT TELEGRAM BOT NOTIFICATION
+    // =========================================================================
+    const acceptBtn = document.getElementById('acceptBtn');
+    let accepted = false;
+
+    acceptBtn.addEventListener('click', async () => {
+      if (accepted) return;
+      accepted = true;
+
+      hapticSuccess();
+      const rect = acceptBtn.getBoundingClientRect();
+      launchSparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 100);
+
+      acceptBtn.disabled = true;
+      acceptBtn.classList.add('btn-confirmed');
+      acceptBtn.textContent = 'Приглашение принято! ♥';
+
+      if (
+        BOT_TOKEN &&
+        CHAT_ID &&
+        BOT_TOKEN !== 'ВСТАВИТЬ_ТОКЕН' &&
+        CHAT_ID !== 'ВСТАВИТЬ_ID'
+      ) {
+        try {
+          await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: CHAT_ID,
+              text: '🎭✨ Приглашение на спектакль «Гамлет» (10.01.2027, 18:00, Бельэтаж, ряд №2, места №14, №15) ПРИНЯТО! ♥'
+            })
+          });
+        } catch (err) {
+          console.warn('Bot notification failed silently:', err);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 8. INITIALIZE ON LOAD & HANDLE RESIZE
+    // =========================================================================
+    window.addEventListener('load', () => {
+      // Wait for fonts to load so "Golden Ticket" renders in Cormorant Garamond
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => initScratchFoil());
+      } else {
+        initScratchFoil();
+      }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      resizeAmbient();
+      resizeBurst();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!isRevealed) initScratchFoil();
+      }, 180);
+    });
+  </script>
+</body>
+</html>
